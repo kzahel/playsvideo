@@ -7,6 +7,7 @@ import type {
   PlaylistLoaderContext,
 } from 'hls.js';
 import Hls from 'hls.js/light';
+import { watchSeekLanding } from './seek-landing.js';
 import type { Source } from './source.js';
 import { WasmFfmpegRunner } from './adapters/wasm-ffmpeg.js';
 import {
@@ -196,6 +197,7 @@ export class PlaysVideoEngine extends EventTarget {
   private _transcodeWorkerStates: WasmWorkerState[] = [];
   private _segmentStates = new Map<number, SegmentState>();
   private hls: Hls | null = null;
+  private unwatchSeekLanding: (() => void) | null = null;
 
   // Pending segment requests from hls.js custom loader
   private pendingSegments = new Map<
@@ -431,6 +433,8 @@ export class PlaysVideoEngine extends EventTarget {
       this.hls.destroy();
       this.hls = null;
     }
+    this.unwatchSeekLanding?.();
+    this.unwatchSeekLanding = null;
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
@@ -553,6 +557,8 @@ export class PlaysVideoEngine extends EventTarget {
       this.hls.destroy();
       this.hls = null;
     }
+    this.unwatchSeekLanding?.();
+    this.unwatchSeekLanding = null;
     if (this.worker) {
       this.worker.terminate();
       this.worker = null;
@@ -1523,6 +1529,8 @@ export class PlaysVideoEngine extends EventTarget {
 
     this.hls.loadSource('/virtual/playlist.m3u8');
     this.hls.attachMedia(this.video);
+    this.unwatchSeekLanding?.();
+    this.unwatchSeekLanding = watchSeekLanding(this.video, mlog);
   }
 
   private addSubtitleTrack({
