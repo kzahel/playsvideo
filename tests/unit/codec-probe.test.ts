@@ -116,6 +116,11 @@ describe('codec-probe', () => {
       expect(bp.canPlayAudio('opus', 'opus')).toBe(true);
     });
 
+    it('flac: accepts the MP4 spelling fLaC', () => {
+      mockMediaSource(new Set(['audio/mp4; codecs="fLaC"']));
+      expect(createBrowserProber().canPlayAudio('flac')).toBe(true);
+    });
+
     it('opus: still needs transcode when neither spelling is supported', () => {
       mockMediaSource(new Set());
       expect(audioNeedsTranscode(createBrowserProber(), 'opus')).toBe(true);
