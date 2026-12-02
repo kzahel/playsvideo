@@ -314,6 +314,9 @@ let pipelineSetup: Promise<void> = Promise.resolve();
 
 // Per-segment abort controllers for cancellation
 const segmentAbortControllers = new Map<number, AbortController>();
+let lastCancelAt = Number.NEGATIVE_INFINITY;
+const DRAG_WINDOW_MS = 500;
+const DRAG_SETTLE_MS = 150;
 
 self.onmessage = (event: MessageEvent) => {
   const msg = event.data;
@@ -354,6 +357,7 @@ self.onmessage = (event: MessageEvent) => {
     wlog(`recv segment idx=${msg.index}`);
     void handleSegmentRequest(msg.index);
   } else if (msg.type === 'cancel') {
+    lastCancelAt = performance.now();
     const controller = segmentAbortControllers.get(msg.index);
     if (controller) {
       wlog(`cancel segment idx=${msg.index}`);
@@ -613,6 +617,13 @@ async function handleSegmentRequest(index: number) {
 
   try {
     await pipelineSetup;
+    // While segments are being cancelled (a seek-bar drag), wait briefly before
+    // reading: a request superseded meanwhile never starts its file reads,
+    // which cannot be aborted once in flight.
+    if (performance.now() - lastCancelAt < DRAG_WINDOW_MS) {
+      await new Promise((resolve) => setTimeout(resolve, DRAG_SETTLE_MS));
+      if (controller.signal.aborted) throw new DOMException('Superseded during drag', 'AbortError');
+    }
     await handleSegment(index, controller.signal);
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
