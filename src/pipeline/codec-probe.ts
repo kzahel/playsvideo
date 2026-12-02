@@ -17,6 +17,9 @@ const AUDIO_CODEC_MAP: Record<string, string> = {
   opus: 'opus',
 };
 
+/** MP4 sample entry names that Safari expects instead of the WebCodecs name. */
+const MP4_SAMPLE_ENTRY: Record<string, string> = { opus: 'Opus', flac: 'fLaC' };
+
 const VIDEO_CODEC_MAP: Record<string, string> = {
   avc: 'avc1.640028',
   hevc: 'hev1.1.6.L93.B0',
@@ -59,7 +62,11 @@ export function createBrowserProber(): CodecProber {
       }
       const codecStr = fullCodecString ?? AUDIO_CODEC_MAP[shortCodec];
       if (!codecStr) return false;
-      return isSupported(`audio/mp4; codecs="${codecStr}"`);
+      // MP4 names some codecs by their sample entry ('Opus', 'fLaC'), and
+      // Safari accepts only that spelling. hls.js tries both, so do we.
+      return [codecStr, MP4_SAMPLE_ENTRY[codecStr]]
+        .filter((c): c is string => !!c)
+        .some((c) => isSupported(`audio/mp4; codecs="${c}"`));
     },
     canPlayVideo(shortCodec, fullCodecString) {
       const codecStr = fullCodecString ?? VIDEO_CODEC_MAP[shortCodec];
