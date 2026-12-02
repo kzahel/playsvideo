@@ -620,7 +620,9 @@ async function handleSegmentRequest(index: number) {
     // While segments are being cancelled (a seek-bar drag), wait briefly before
     // reading: a request superseded meanwhile never starts its file reads,
     // which cannot be aborted once in flight.
-    if (performance.now() - lastCancelAt < DRAG_WINDOW_MS) {
+    // Cached segments need no reads. (Don't skip for in-progress builds: on an
+    // iPhone that doubled drag time, since prefetches then start mid-drag.)
+    if (!segmentCache.has(index) && performance.now() - lastCancelAt < DRAG_WINDOW_MS) {
       await new Promise((resolve) => setTimeout(resolve, DRAG_SETTLE_MS));
       if (controller.signal.aborted) throw new DOMException('Superseded during drag', 'AbortError');
     }
@@ -638,7 +640,8 @@ async function handleSegmentRequest(index: number) {
       wlog(`seg ${index} stale file detected — requesting refresh`);
     }
   } finally {
-    segmentAbortControllers.delete(index);
+    // A re-request of the same index may have replaced our controller.
+    if (segmentAbortControllers.get(index) === controller) segmentAbortControllers.delete(index);
   }
 }
 
