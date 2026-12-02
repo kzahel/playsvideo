@@ -91,6 +91,13 @@ describe('codec-probe', () => {
       vi.unstubAllGlobals();
     });
 
+    it('reports nothing playable when neither MediaSource exists', () => {
+      vi.stubGlobal('MediaSource', undefined);
+      vi.stubGlobal('ManagedMediaSource', undefined);
+      expect(createBrowserProber().canPlayVideo('avc')).toBe(false);
+      vi.unstubAllGlobals();
+    });
+
     it('hevc queries correct MIME type', () => {
       const spy = mockMediaSource(new Set(['video/mp4; codecs="hev1.1.6.L93.B0"']));
       const bp = createBrowserProber();
