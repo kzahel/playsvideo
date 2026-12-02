@@ -81,6 +81,23 @@ describe('codec-probe', () => {
       return isTypeSupported;
     }
 
+    it('uses ManagedMediaSource when MediaSource is missing (iPhone Safari)', () => {
+      const isTypeSupported = vi.fn(() => true);
+      vi.stubGlobal('MediaSource', undefined);
+      vi.stubGlobal('ManagedMediaSource', { isTypeSupported });
+      const bp = createBrowserProber();
+      expect(bp.canPlayVideo('hevc')).toBe(true);
+      expect(isTypeSupported).toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    });
+
+    it('reports nothing playable when neither MediaSource exists', () => {
+      vi.stubGlobal('MediaSource', undefined);
+      vi.stubGlobal('ManagedMediaSource', undefined);
+      expect(createBrowserProber().canPlayVideo('avc')).toBe(false);
+      vi.unstubAllGlobals();
+    });
+
     it('hevc queries correct MIME type', () => {
       const spy = mockMediaSource(new Set(['video/mp4; codecs="hev1.1.6.L93.B0"']));
       const bp = createBrowserProber();
