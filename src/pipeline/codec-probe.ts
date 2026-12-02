@@ -47,7 +47,11 @@ export function createBrowserProber(): CodecProber {
   function isSupported(mime: string): boolean {
     const cached = cache.get(mime);
     if (cached !== undefined) return cached;
-    const result = MediaSource.isTypeSupported(mime);
+    // iPhone Safari has only ManagedMediaSource (iOS 17.1+), no MediaSource.
+    const ms =
+      globalThis.MediaSource ??
+      (globalThis as { ManagedMediaSource?: typeof MediaSource }).ManagedMediaSource;
+    const result = ms?.isTypeSupported(mime) ?? false;
     cache.set(mime, result);
     return result;
   }
