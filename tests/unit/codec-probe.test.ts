@@ -108,6 +108,24 @@ describe('codec-probe', () => {
       expect(spy).toHaveBeenCalledWith('video/mp4; codecs="avc1.640028"');
     });
 
+    it('opus: accepts the MP4 spelling only Safari supports', () => {
+      // iPhone Safari 27: 'opus' false, 'Opus' true.
+      mockMediaSource(new Set(['audio/mp4; codecs="Opus"']));
+      const bp = createBrowserProber();
+      expect(bp.canPlayAudio('opus')).toBe(true);
+      expect(bp.canPlayAudio('opus', 'opus')).toBe(true);
+    });
+
+    it('flac: accepts the MP4 spelling fLaC', () => {
+      mockMediaSource(new Set(['audio/mp4; codecs="fLaC"']));
+      expect(createBrowserProber().canPlayAudio('flac')).toBe(true);
+    });
+
+    it('opus: still needs transcode when neither spelling is supported', () => {
+      mockMediaSource(new Set());
+      expect(audioNeedsTranscode(createBrowserProber(), 'opus')).toBe(true);
+    });
+
     it('caches repeated queries', () => {
       const spy = mockMediaSource(new Set(['video/mp4; codecs="hev1.1.6.L93.B0"']));
       const bp = createBrowserProber();
